@@ -41,30 +41,51 @@ https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM).
 git clone https://github.com/ship-fast-404/Voice-Anonymization-Framework.git
 cd Voice-Anonymization-Framework
 export HF_TOKEN=hf_...
-bash setup.sh                # environments, Seed-VC, all models (~30 GB); add --v2-only to skip the legacy version
+bash setup.sh
 ```
 
-## Run it
+`setup.sh` clones Seed-VC (and DiariZen for the legacy version), builds the conda environments `envs/pyannote`,
+`envs/seedvc` and `envs/diarizen`, picks the torch build for your GPU, downloads all models (~30 GB) and writes the local
+settings. It is safe to re-run; `bash setup.sh --v2-only` skips the legacy version.
+
+## Run: current version (v2)
 
 ```bash
 cd Voice-Anonymization-Framework
 export input_folder=/path/to/recordings
-bash run_v2.sh               # current version  -> /path/to/recordings_anonymized_v2/
-bash run_v1.sh               # previous version -> /path/to/recordings_anonymized_v1/  (comparison only)
+bash run_v2.sh
 ```
 
-`input_folder` is either one session (its audio files at the top level: doctor mic, patient mic, center mic, phone, any
-format) or a dataset folder whose sub-folders are sessions. Every session gets one voice per person, the same in all its
-files, and the output folder holds the same files anonymized plus `anonymization_targets.csv` (person, gender, target
-voice, and a `check` column that flags what is worth a listen). Options as variables in front of the command:
+Output: `/path/to/recordings_anonymized_v2/`, the same files anonymized, plus `anonymization_targets.csv` (person, gender,
+target voice, and a `check` column that flags what is worth a listen).
+
+## Run: previous version (v1, comparison only)
+
+```bash
+cd Voice-Anonymization-Framework
+export input_folder=/path/to/recordings
+bash run_v1.sh
+```
+
+Output: `/path/to/recordings_anonymized_v1/`. v1 is the frozen code in `legacy/v1/` with its own 12 Hindi reference
+voices and 2 speakers forced per recording; its known problems are listed in [`legacy/v1/README.md`](legacy/v1/README.md).
+
+## What `input_folder` can be
+
+- **One session**: a folder whose audio files are at its top level (doctor mic, patient mic, center mic, phone; any
+  format). Copies of the same files inside sub-folders are ignored.
+- **A dataset**: a folder whose sub-folders are sessions.
+
+Every session gets one voice per person, the same in all its files. Options as variables in front of the command:
 `NUM_SPEAKERS=1` for dictation (default: up to 4), `LANGUAGE=hi` for a fixed language, `PIPELINE=L`,
 `output_folder=/elsewhere`.
 
-**The UI** (single file or a dataset .zip), at http://127.0.0.1:7860:
-
-```bash
-envs/seedvc/bin/python app/anon_demo.py          # Windows: powershell -File app\run_demo.ps1
-```
+| Script | What it does |
+|---|---|
+| `setup.sh` | one-time setup: environments, Seed-VC, models, local settings (re-runnable) |
+| `run_v2.sh` | anonymize `$input_folder` with the current version |
+| `run_v1.sh` | anonymize `$input_folder` with the previous version, for comparison |
+| `app/anon_demo.py` | the UI (single file or dataset .zip): `envs/seedvc/bin/python app/anon_demo.py`, then http://127.0.0.1:7860 |
 
 ## Settings
 
