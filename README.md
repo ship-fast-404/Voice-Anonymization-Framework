@@ -31,38 +31,34 @@ zero-shot: the models are used as released, nothing is trained on your data.
 Two pipelines, selected in `configs/run.env`: **`combined`** (default, fast, 22 kHz) and **`L`** (44.1 kHz with pitch
 conditioning, slower). Both share all the code; each is one settings file in `configs/pipelines/`.
 
-## Quick start (Ubuntu, NVIDIA GPU, conda)
+## Setup (once)
 
-Full setup commands for Ubuntu, Windows and a Slurm cluster are in [docs/REFERENCE.md](docs/REFERENCE.md). In short:
+Needs conda, git, an NVIDIA GPU and a Hugging Face token with the terms of the gated diarization model accepted
+(https://huggingface.co/pyannote/speaker-diarization-community-1; for the legacy version also
+https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM).
 
-1. Clone Seed-VC into `repos/`, create the conda envs `envs/seedvc` and `envs/pyannote` (`env/setup_envs.sh`).
-2. Accept the terms of the gated model at https://huggingface.co/pyannote/speaker-diarization-community-1 and set `HF_TOKEN`.
-3. Download the models of both pipelines (~28 GB):
-   ```bash
-   BENCH_ROOT=$PWD bash env/stage_models.sh
-   ```
-4. Point the project at these paths in `configs/run.local.env` (not in git):
-   ```
-   SEEDVC_ROOT=repos/seed-vc
-   MODELS_DIR=models
-   HF_HOME=hf_cache
-   PYANNOTE_PYTHON=envs/pyannote/bin/python
-   ```
+```bash
+git clone https://github.com/ship-fast-404/Voice-Anonymization-Framework.git
+cd Voice-Anonymization-Framework
+export HF_TOKEN=hf_...
+bash setup.sh                # environments, Seed-VC, all models (~30 GB); add --v2-only to skip the legacy version
+```
 
 ## Run it
 
-**A folder of recordings** (`dataset/<sub-folder>/<files>`, any audio format; every sub-folder holds recordings of the
-same people, and each person keeps one target voice for the whole sub-folder):
-
 ```bash
-BENCH_ROOT=$PWD bash jobs/anonymize_dataset.sbatch
+cd Voice-Anonymization-Framework
+export input_folder=/path/to/recordings
+bash run_v2.sh               # current version  -> /path/to/recordings_anonymized_v2/
+bash run_v1.sh               # previous version -> /path/to/recordings_anonymized_v1/  (comparison only)
 ```
 
-The result is `dataset_anonymized/` with the same structure plus `anonymization_targets.csv` (file, person, gender,
-target voice, and a `check` column that flags links worth a listen). Options, as variables in front of the command:
-`NUM_SPEAKERS=1` for dictation (default 4 speakers at most), `DATASET_DIR=/path/to/folder` for another folder, `PIPELINE=L`, `LANGUAGE=hi`.
-Per-folder speaker counts go in `dataset/speakers.csv` (`folder,num_speakers`). On a Slurm cluster the same script runs
-with `sbatch`.
+`input_folder` is either one session (its audio files at the top level: doctor mic, patient mic, center mic, phone, any
+format) or a dataset folder whose sub-folders are sessions. Every session gets one voice per person, the same in all its
+files, and the output folder holds the same files anonymized plus `anonymization_targets.csv` (person, gender, target
+voice, and a `check` column that flags what is worth a listen). Options as variables in front of the command:
+`NUM_SPEAKERS=1` for dictation (default: up to 4), `LANGUAGE=hi` for a fixed language, `PIPELINE=L`,
+`output_folder=/elsewhere`.
 
 **The UI** (single file or a dataset .zip), at http://127.0.0.1:7860:
 
@@ -80,6 +76,8 @@ Machine-specific values go in `configs/run.local.env`, which overrides it. Order
 ## Repository layout
 
 ```
+setup.sh    one-time setup: environments, Seed-VC, models, local settings
+run_v2.sh   anonymize $input_folder with the current version;  run_v1.sh: with the previous version (legacy/v1)
 app/        demo UI (anon_demo.py) and its Windows launcher
 configs/    run.env (settings), pipelines/ (combined.env, L.env), models/ (Seed-VC model config)
 docs/       REFERENCE.md (full guide), CHANGES.md (v1 -> v2), the cluster guide

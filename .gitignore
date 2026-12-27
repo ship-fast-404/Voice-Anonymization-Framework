@@ -24,3 +24,4 @@ __pycache__/
 # per-machine run settings: override configs/run.env and stay local
 configs/run.local.env
 /refs_build/
+legacy/v1/configs/run.local.env

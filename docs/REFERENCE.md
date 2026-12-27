@@ -89,17 +89,16 @@ docs/                     this guide and the cluster guide (docs/cluster/)
 ## Setup
 
 **Ubuntu (NVIDIA GPU, conda installed):** everything lives in the project folder (`envs/`, `repos/`, `hf_cache/`,
-`models/` are git-ignored). From the project folder:
+`models/` are git-ignored).
 ```bash
-# a GB10 (compute capability 12.1) needs the CUDA 13.0 torch build; older GPUs run the default cu128 build
-export TORCH_INDEX=https://download.pytorch.org/whl/cu130 TORCH_SPEC="torch==2.9.1 torchvision==0.24.1 torchaudio==2.9.1"
-BENCH_ROOT=$PWD bash env/setup_envs.sh                 # repos/seed-vc, envs/pyannote, envs/seedvc
-export HF_TOKEN=hf_...                                 # accept https://huggingface.co/pyannote/speaker-diarization-community-1 first
-BENCH_ROOT=$PWD bash env/stage_models.sh               # all models (~28 GB) -> hf_cache/, repos/seed-vc/checkpoints/, models/
+export HF_TOKEN=hf_...        # accept https://huggingface.co/pyannote/speaker-diarization-community-1 first
+bash setup.sh                 # envs/pyannote, envs/seedvc (+ envs/diarizen for the legacy version; --v2-only skips it),
+                              # repos/seed-vc, all models (~30 GB), configs/run.local.env
 ```
-Then point the project at these paths (relative paths are under the project folder):
+`setup.sh` picks the torch build for the GPU (CUDA 12.8 wheels; CUDA 13.0 wheels on a GB10, compute capability 12.1) and
+is safe to re-run. The pieces it calls can be run separately: `env/setup_envs.sh` (environments), `env/stage_models.sh`
+(models). It writes `configs/run.local.env` with the paths (relative paths are under the project folder):
 ```
-# configs/run.local.env
 SEEDVC_ROOT=repos/seed-vc
 MODELS_DIR=models
 HF_HOME=hf_cache
@@ -128,14 +127,19 @@ paths and the UI `PORT`. Edit it and run; an empty value means the default. Sett
 `configs/run.local.env` (not in the repository), which overrides `run.env`. For an 8 GB GPU: `PROMPT_CAP=10` lets pipeline L
 fit. Order, last wins: default < `run.env` < `run.local.env` < exported variable < command-line flag.
 
-## Run it: a dataset folder
+## Run it: a session or a dataset folder
 
-`dataset/<sub-folder>/<files>`: every sub-folder holds the time-aligned recordings of one session (or one recording).
-Any audio format; non-wav files are converted to 16 kHz wav and the output keeps the original name with `.wav`.
 ```bash
-BENCH_ROOT=$PWD bash jobs/anonymize_dataset.sbatch                           # Ubuntu, from the project folder
-sbatch jobs/anonymize_dataset.sbatch                                           # cluster (settings from configs/run.env)
-DATASET_DIR=/path/to/folder BENCH_ROOT=$PWD bash jobs/anonymize_dataset.sbatch # another folder
+export input_folder=/path/to/recordings
+bash run_v2.sh                                   # -> /path/to/recordings_anonymized_v2/   (run_v1.sh: the legacy version)
+```
+`input_folder` is one session folder (its audio files at the top level) or a dataset folder whose sub-folders are
+sessions, each holding the time-aligned recordings of one consultation. Any audio format; non-wav files are converted to
+16 kHz wav and the output keeps the original name with `.wav`. `run_v2.sh` wraps the job script, which can also be
+called directly:
+```bash
+BENCH_ROOT=$PWD DATASET_DIR=/path/to/dataset bash jobs/anonymize_dataset.sbatch   # Ubuntu, from the project folder
+sbatch jobs/anonymize_dataset.sbatch                                              # cluster (settings from configs/run.env)
 ```
 Stages: `stage` (safe file ids) -> `diar` (every file) -> `session` (one speaker list per sub-folder) -> `vc` -> `collect`;
 `STAGES="vc collect"` re-converts with the existing session RTTMs. The result is `dataset_anonymized/` with the same

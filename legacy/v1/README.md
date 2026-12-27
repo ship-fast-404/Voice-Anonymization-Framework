@@ -32,15 +32,15 @@ The current version's fixes and the before/after numbers are in [docs/CHANGES.md
 
 ## Running v1 (reproduction only)
 
-v1 needs the DiariZen environment and models, which the current version no longer installs. Set them up with this
-folder's own scripts (`env/setup_envs.sh`, `env/stage_models.sh`; the gated model to accept is
-`pyannote/wespeaker-voxceleb-resnet34-LM`), then run from the repository root:
+`bash setup.sh` at the repository root (without `--v2-only`) installs what v1 needs on top of v2: the DiariZen
+checkout and environment, its models (the gated `pyannote/wespeaker-voxceleb-resnet34-LM` must be accepted on Hugging
+Face), and `legacy/v1/configs/run.local.env`. Then, from the repository root:
 
 ```bash
-# envs/, repos/ and models/ are shared with the current version (BENCH_ROOT); PIPE points at this folder's code
-PIPE=$PWD/legacy/v1 BENCH_ROOT=$PWD DATASET_DIR=/path/to/dataset OUT_DIR=/path/to/out_v1 bash legacy/v1/jobs/anonymize_dataset.sbatch
+export input_folder=/path/to/recordings
+bash run_v1.sh                      # -> /path/to/recordings_anonymized_v1/
 ```
 
-The v1 UI (`legacy/v1/app/anon_demo.py`) reads `legacy/v1/configs/run.env` and `legacy/v1/configs/run.local.env`; copy your
-`configs/run.local.env` there with absolute paths and add `DIARIZEN_PYTHON=<path to envs/diarizen/bin/python>`.
-`README_original.md` is v1's own README as it was.
+This runs this folder's job script with `PIPE=legacy/v1` (v1's code and settings) and `BENCH_ROOT=<repository root>`
+(shared environments, Seed-VC and models), forcing 2 speakers per recording as v1 did. The v1 UI is
+`envs/seedvc/bin/python legacy/v1/app/anon_demo.py`. `README_original.md` is v1's own README as it was.
