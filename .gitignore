@@ -17,6 +17,7 @@ __pycache__/
 *.flac
 *.zip
 !refs/**/*.wav
+!legacy/v1/refs/**/*.wav
 /dataset/
 /dataset_anonymized/
 *_anonymized/

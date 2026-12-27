@@ -1,5 +1,11 @@
 # Voice Anonymization Framework
 
+> **Two versions live in this repository.** The repository root is the **current version (v2)**: pyannote diarization with
+> one speaker list per session, an embedding-based gender decision, six reference-voice pools, balanced target selection,
+> and the stitching fix. The **previous version (v1)** is frozen in [`legacy/v1/`](legacy/v1/README.md) (also the
+> `v1-legacy` branch, tag `v1`) for reproduction and comparison only; its known problems and what changed are in
+> [`docs/CHANGES.md`](docs/CHANGES.md). Everything below describes v2.
+
 Anonymizes recorded doctor-patient consultations before they leave the hospital. Every speaker's voice is replaced by an
 anonymous target voice, while **what** is said, the speaker's **gender** and the **language** are kept. Everything is
 zero-shot: the models are used as released, nothing is trained on your data.
@@ -76,7 +82,8 @@ Machine-specific values go in `configs/run.local.env`, which overrides it. Order
 ```
 app/        demo UI (anon_demo.py) and its Windows launcher
 configs/    run.env (settings), pipelines/ (combined.env, L.env), models/ (Seed-VC model config)
-docs/       REFERENCE.md (full guide), the cluster guide
+docs/       REFERENCE.md (full guide), CHANGES.md (v1 -> v2), the cluster guide
+legacy/v1/  the previous version, frozen (own README, code, configs, its 12 Hindi reference voices)
 env/        environment setup and model download scripts
 jobs/       anonymize_dataset.sbatch: a whole dataset folder, locally or on a Slurm cluster
 refs/<lang>/ 16 target voices per language (hi, kn, te, ml, ta, en), gender and age from the source dataset in manifest.json
